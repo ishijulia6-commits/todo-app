@@ -364,6 +364,21 @@ body{background:#fbf8f4}
 .app{padding-bottom:0}
 .note{padding-bottom:calc(env(safe-area-inset-bottom) + 90px)}
 html{background:#3d444b}
+/* ---- calendar to 1/8 ---- */
+.week{display:block}
+.calh,.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 4px}
+.calh span{text-align:center;font:600 9.5px "Archivo",sans-serif;color:rgba(251,248,244,.5);letter-spacing:.06em;padding-bottom:4px}
+.cd2{display:grid;justify-items:center;gap:1px;padding:2px 0}
+.cd2 i{font-style:normal;width:100%;max-width:28px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:700 10.5px "Archivo",sans-serif;color:rgba(251,248,244,.85);border:1px solid rgba(251,248,244,.28);white-space:nowrap}
+.cd2 b{font:600 8px "Archivo",sans-serif;color:rgba(251,248,244,.45);line-height:1}
+.cd2.out i{border-color:transparent;color:rgba(251,248,244,.18)}
+.cd2.past:not(.has) i{color:rgba(251,248,244,.4);border-style:dashed}
+.cd2.has i{border-color:#ff8a4c;background:rgba(255,90,31,.22)}
+.cd2.full i{background:var(--glossO);border-color:transparent;color:#fff;box-shadow:0 0 10px rgba(255,90,31,.55)}
+.cd2.now i{background:var(--chrome);color:#1a1411;border-color:transparent;box-shadow:0 0 0 2px rgba(251,248,244,.25)}
+.cd2.now.full i{background:var(--glossO);color:#fff;box-shadow:0 0 0 2px #c7cbd1}
+.cd2.test i{background:linear-gradient(135deg,#2f9a63,#1f7a45);border-color:transparent;color:#fff;box-shadow:0 0 10px rgba(47,154,99,.6)}
+.cd2.test b{color:#7fe0a8;font-weight:800}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -380,7 +395,7 @@ html{background:#3d444b}
       <div class="hsub" id="bigS"></div>
     </div>
     <div class="lampw" id="lampw"><div class="lamp"><b id="lampB" style="height:0"></b></div><em id="lampP">0%</em></div>
-    <div class="week" id="week" aria-label="今週"></div>
+    <div class="week" id="week" aria-label="1/8までのカレンダー"></div>
   </section>
 
   <div class="duo">
@@ -563,7 +578,10 @@ function render(pop){
   $("dateL").textContent=fmtJ(d);
   $("greet").textContent=h<5?"Late night":h<11?"Good morning":h<17?"Good afternoon":"Good evening";
   const mon=addD(d,-((dow(d)+6)%7));
-  $("week").innerHTML=[0,1,2,3,4,5,6].map(i=>{const k=addD(mon,i),n=stats.log[k]||0,f=stats.perfect.includes(k);return`<div class="wd${n?" has":""}${f?" full":""}${k===d?" now":""}" title="${k}: ${n}件"><i></i>${"月火水木金土日"[i]}</div>`}).join("");
+  {const c0=addD(PLAN_START,-((dow(PLAN_START)+6)%7)),last=TEST_DAY,c1=addD(last,6-((dow(last)+6)%7)),cells=[];
+   for(let k=c0;k<=c1;k=addD(k,1)){const[,m,dd]=k.split("-").map(Number),n=stats.log[k]||0,f=stats.perfect.includes(k),out=k<PLAN_START||k>last,cnt=tasks.filter(t=>t.due===k).length;
+     cells.push(out?`<div class="cd2 out"><i>${dd}</i></div>`:k===last?`<div class="cd2 test" title="実力テスト"><i>${dd}</i><b>TEST</b></div>`:`<div class="cd2${n?" has":""}${f?" full":""}${k===d?" now":""}${k<d?" past":""}" title="${m}/${dd}: ${n}件"><i>${dd===1?m+"/"+dd:dd}</i>${cnt?`<b>${cnt}</b>`:""}</div>`)}
+   $("week").innerHTML=`<div class="calh">${[..."月火水木金土日"].map(x=>`<span>${x}</span>`).join("")}</div><div class="calg">${cells.join("")}</div>`;}
   const tl=todayList(),done=tl.filter(t=>t.done).length,all=tl.length,open=all-done,s=streak(),p=all?Math.round(done/all*100):0;
   $("bigN").innerHTML=`${done}<span> / ${all}</span>`;
   $("bigS").textContent=!all?"今日のタスクはありません":open?`あと ${open}件で全部終わり`:"全部できました。おつかれさま！";
