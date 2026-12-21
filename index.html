@@ -508,7 +508,9 @@ $("fxB").addEventListener("click",nextFx);
 function floatXP(el,txt){const r=el.getBoundingClientRect(),f=document.createElement("div");f.className="float";f.textContent=txt;f.style.left=r.left+"px";f.style.top=(r.top-6)+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),1000)}
 
 /* ---------- tasks ---------- */
-const inTab=(t,k,d)=>k==="today"?(!t.due||t.due<=d)&&(!t.done||t.doneOn===d):k==="next"?t.due>d&&!t.done:k==="done"?t.done:true;
+/* sleep and vocab are daily habits: they stay on their own day and never carry over */
+const NOCARRY=new Set(["睡眠","英単語"]),carries=t=>!NOCARRY.has(t.mat);
+const inTab=(t,k,d)=>k==="today"?(!t.due||t.due===d||(t.due<d&&carries(t)))&&(!t.done||t.doneOn===d):k==="next"?t.due>d&&!t.done:k==="done"?t.done:true;
 const todayList=()=>visible().filter(t=>inTab(t,"today",today()));
 function checkPerfect(){
   const d=today(),done=stats.log[d]||0,open=todayList().filter(t=>!t.done).length,has=stats.perfect.includes(d);
@@ -563,7 +565,7 @@ function del(id){const t=tasks.find(x=>x.id===id);if(!t)return;
 /* ---------- render ---------- */
 const sortT=(a,b)=>(a.done-b.done)||((a.mat==="睡眠")-(b.mat==="睡眠"))||((a.due||"0")<(b.due||"0")?-1:(a.due||"0")>(b.due||"0")?1:0)||((a.ord??a.created)-(b.ord??b.created));
 function row(t,d,pop){
-  const late=!t.done&&t.due&&t.due<d,lab=t.mat||t.tag,c=TC[lab]||"#8e857c",P=t.probs||[],C=new Set(t.chk||[]),ck=P.filter(x=>C.has(x)).length,op=openSet.has(t.id);
+  const late=!t.done&&t.due&&t.due<d&&carries(t),lab=t.mat||t.tag,c=TC[lab]||"#8e857c",P=t.probs||[],C=new Set(t.chk||[]),ck=P.filter(x=>C.has(x)).length,op=openSet.has(t.id);
   return `<li class="item${t.done?" done":""}${pop===t.id?" pop":""}" data-id="${esc(t.id)}">
   <button class="chk" data-act="tog" aria-label="${t.done?"未完了に戻す":"完了にする"}"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
   <div class="txt" data-act="edit" role="button" tabindex="0"><div class="t">${esc(t.title)}</div>
