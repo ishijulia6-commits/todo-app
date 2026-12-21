@@ -573,13 +573,15 @@ function row(t,d,pop){
   ${P.length&&op?`<div class="pbs">${P.map(x=>`<button class="pb${C.has(x)?" on":""}" data-act="pb" data-p="${esc(x)}" aria-pressed="${C.has(x)}">${esc(x)}</button>`).join("")}<button class="pbx" data-act="del">削除</button></div>`:""}</li>`;
 }
 const fmtJ=s=>{const[,m,dd]=s.split("-").map(Number);return`${m}/${dd}（${"日月火水木金土"[dow(s)]}）`};
+/* a day is "full" only when every task due that day was finished on that same day */
+function fullDay(k){const L=tasks.filter(t=>t.due===k);return L.length>0&&L.every(t=>t.done&&t.doneOn===k)}
 function render(pop){
   const d=today(),h=new Date().getHours(),V=visible();
   $("dateL").textContent=fmtJ(d);
   $("greet").textContent=h<5?"Late night":h<11?"Good morning":h<17?"Good afternoon":"Good evening";
   const mon=addD(d,-((dow(d)+6)%7));
   {const c0=addD(PLAN_START,-((dow(PLAN_START)+6)%7)),last=TEST_DAY,c1=addD(last,6-((dow(last)+6)%7)),cells=[];
-   for(let k=c0;k<=c1;k=addD(k,1)){const[,m,dd]=k.split("-").map(Number),n=stats.log[k]||0,f=stats.perfect.includes(k),out=k<PLAN_START||k>last,cnt=tasks.filter(t=>t.due===k).length;
+   for(let k=c0;k<=c1;k=addD(k,1)){const[,m,dd]=k.split("-").map(Number),n=stats.log[k]||0,f=fullDay(k),out=k<PLAN_START||k>last,cnt=tasks.filter(t=>t.due===k).length;
      cells.push(out?`<div class="cd2 out"><i>${dd}</i></div>`:k===last?`<div class="cd2 test" title="実力テスト"><i>${dd}</i><b>TEST</b></div>`:`<div class="cd2${n?" has":""}${f?" full":""}${k===d?" now":""}${k<d?" past":""}" title="${m}/${dd}: ${n}件"><i>${dd===1?m+"/"+dd:dd}</i>${cnt?`<b>${cnt}</b>`:""}</div>`)}
    $("week").innerHTML=`<div class="calh">${[..."月火水木金土日"].map(x=>`<span>${x}</span>`).join("")}</div><div class="calg">${cells.join("")}</div>`;}
   const tl=todayList(),done=tl.filter(t=>t.done).length,all=tl.length,open=all-done,s=streak(),p=all?Math.round(done/all*100):0;
