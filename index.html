@@ -658,11 +658,20 @@ async function notionPull(quiet){
       const nP=parseP(r.Problems),nC=parseP(r.Checked),nCs=nC.join(",");
       if(!cur){const t={id,done:false,doneOn:"",created:Date.now(),...base,probs:nP,chk:nC,nSynced:nDone,nChk:nCs};if(nDone){Object.assign(t,credit(t,true));newly++}tasks.push(t);remote("set",id,t);changed++;return}
       let t={...cur,...base};
+      if(cur.nSynced===undefined){
+        /* first sync of a task this device already had: take Notion's plan (date, title, problems)
+           but keep every check made on this device, merged with Notion's, then push the result back */
+        const u=[...new Set([...(cur.chk||[]),...nC])];
+        t.probs=nP;t.nProbs=nP.join(",");t.chk=u;t.nChk=nCs;t.nSynced=nDone;
+        if(nDone&&!cur.done){Object.assign(t,credit(cur,true));newly++}
+        if(t.done!==nDone||u.join(",")!==nC.join(","))notionSet(t);
+      }else{
       if(nCs!==(cur.nChk||"")){t.chk=nC;t.nChk=nCs}
       if(!(cur.probs||[]).length||nP.join(",")!==(cur.nProbs??nP.join(","))){t.probs=nP;t.nProbs=nP.join(",")}
       else if(cur.nProbs===undefined)t.nProbs=nP.join(",");
       if(nDone!==cur.nSynced){ if(nDone!==cur.done){Object.assign(t,credit(cur,nDone));if(nDone)newly++} t.nSynced=nDone }
       else if(cur.done!==nDone||(t.chk||[]).join(",")!==t.nChk){notionSet(t)}
+      }
       if(JSON.stringify(t)!==JSON.stringify(cur)){const i=tasks.indexOf(cur);tasks[i]=t;remote("set",id,t);changed++}
     });
     tasks.filter(t=>t.nid&&!seen.has(t.id)&&!t.done).forEach(t=>{tasks=tasks.filter(x=>x!==t);remote("del",t.id);changed++});
